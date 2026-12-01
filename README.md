@@ -2,7 +2,7 @@
 
 A Windows x64 proof of concept for studying a **limited out-of-bounds kernel memory read** in Process Explorer’s `PROCEXP152` driver.
 
-The program sends IOCTL `0x83350024` to the driver and records the results of reads at several positions around each loaded kernel image. It also includes two experimental integer-wraparound probes. It is a user-mode console application written in C.
+The program sends IOCTL `0x83350024` to the driver and records the results of reads at several positions around each loaded kernel image. It is a user-mode console application written in C.
 
 Research by **Mehrshad Afzal — [WinSysCall](https://winsyscall.com/)**.
 
@@ -24,19 +24,17 @@ The practical impact was assessed as **very low**: the test ran in a privileged 
 | Confirmed out-of-image portion | `0xF0` bytes / 240 bytes in the recorded T6 test |
 | MSRC case | `VULN-268998` |
 
-The debugger-verified image-boundary result and the experimental T7/T8 probes are separate. The latter do not establish an additional vulnerability or a successful kernel-stack read.
+This README covers the verified image-boundary finding and the T1–T6 module tests.
 
 ## Requirements
 
-- A Windows x64 test system; a VM is appropriate for these experimental driver probes.
+- A Windows x64 test system; a VM is appropriate for driver testing.
 - A tested Process Explorer version with its `\\.\PROCEXP152` device already available and accessible.
 - An elevated local session for reproducing the original privilege context.
 - Visual Studio 2022 or Build Tools with the **Desktop development with C++** workload, **MSVC v143**, and a Windows SDK. The project targets SDK version `10.0`.
 - WinDbg with access to the test system’s kernel memory if you want to independently verify returned data.
 
 The PoC does not install, extract, or start a driver. It opens an existing device. The project builds a user-mode executable and does not require a separate driver build or the WDK.
-
-The current program runs the experimental T7 and T8 probes automatically after the module tests. There is no command-line switch to skip them.
 
 ## Build
 
@@ -81,18 +79,17 @@ To capture a run in a text file:
 
 There are **no command-line arguments or interactive prompts**. The program tests all modules returned by its enumeration routine; addresses and lengths are defined in the source.
 
-### What happens during a run
+### Module-test workflow
 
 1. `EnableSeDebug` attempts to enable `SeDebugPrivilege`. If it fails, the program reports the failure and continues to test device access.
 2. `CreateFileW` opens `\\.\PROCEXP152` for read/write access.
 3. `OpenThread` obtains a real handle to the current thread with `THREAD_QUERY_LIMITED_INFORMATION` access.
 4. `GetKernelImageInfo` dynamically resolves `NtQuerySystemInformation` from `ntdll.dll` and enumerates modules using information class `11`.
 5. `LocationMemoryRead` runs the image-boundary tests for each module.
-6. `TestKernelStackWraparound` runs the two experimental probes once, after the module pass.
 
 Implementation: [main.c](KernelMemoryReadWithProcessExp/main.c).
 
-## Test cases
+## Image-boundary test cases
 
 `ImageEnd` is calculated as `ImageBase + ImageSize` and is the exclusive end of the image.
 
@@ -104,10 +101,8 @@ Implementation: [main.c](KernelMemoryReadWithProcessExp/main.c).
 | T4 | `ImageEnd` | `0x20` | Start exactly at the image boundary |
 | T5 | `ImageEnd + 0x20` | `0x40` | Start beyond the image boundary |
 | T6 | `ImageEnd - 0x10` | `0x100` | Start inside the image and request 240 bytes beyond its end |
-| T7 | `0xFFFFFFFFFFFFFFF0` | `0x08` | Experimental control without unsigned wraparound |
-| T8 | `0xFFFFFFFFFFFFFFF0` | `0x20` | Experimental candidate whose computed end wraps to `0x10` |
 
-T1–T6 run for each enumerated module. T3 and T6 are skipped when `ImageSize < 0x20`. T7 and T8 run once per program execution, assuming execution reaches that stage. Their local arithmetic check does not validate what the driver subsequently reads.
+T1–T6 run for each enumerated module. T3 and T6 are skipped when `ImageSize < 0x20`.
 
 ### Request format
 
@@ -195,7 +190,7 @@ The response did not provide a specific technical reason, CVE, or severity, and 
 | File | Purpose |
 | --- | --- |
 | [KernelMemoryReadWithProcessExp.sln](KernelMemoryReadWithProcessExp.sln) | Visual Studio solution |
-| [main.c](KernelMemoryReadWithProcessExp/main.c) | Privilege setup, device access, module enumeration, T1–T8, and hex output |
+| [main.c](KernelMemoryReadWithProcessExp/main.c) | Privilege setup, device access, module enumeration, IOCTL test requests, and hex output |
 | [Header.h](KernelMemoryReadWithProcessExp/Header.h) | Device/IOCTL constants and request/module structures |
 | [Prototype.h](KernelMemoryReadWithProcessExp/Prototype.h) | Function declarations and the native API function-pointer type |
 | [KernelMemoryReadWithProcessExp.vcxproj](KernelMemoryReadWithProcessExp/KernelMemoryReadWithProcessExp.vcxproj) | Build configurations and toolset selection |
