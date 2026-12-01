@@ -1,0 +1,15 @@
+﻿  main.c
+C:\Users\Mehrshad\source\Exploit\KernelMemoryReadWithProcessExp\KernelMemoryReadWithProcessExp\main.c(210,20): warning C4477: 'printf' : format string '%08lx' requires an argument of type 'unsigned long', but variadic argument 4 has type 'uint64_t'
+      C:\Users\Mehrshad\source\Exploit\KernelMemoryReadWithProcessExp\KernelMemoryReadWithProcessExp\main.c(210,20):
+      consider using '%llx' in the format string
+      C:\Users\Mehrshad\source\Exploit\KernelMemoryReadWithProcessExp\KernelMemoryReadWithProcessExp\main.c(210,20):
+      consider using '%Ix' in the format string
+      C:\Users\Mehrshad\source\Exploit\KernelMemoryReadWithProcessExp\KernelMemoryReadWithProcessExp\main.c(210,20):
+      consider using '%I64x' in the format string
+  
+  Generating code
+  5 of 10 functions (50.0%) were compiled, the rest were copied from previous compilation.
+    0 functions were new in current compilation
+    2 functions had inline decision re-evaluated but remain unchanged
+  Finished generating code
+  KernelMemoryReadWithProcessExp.vcxproj -> C:\Users\Mehrshad\source\Exploit\KernelMemoryReadWithProcessExp\x64\Release\KernelMemoryReadWithProcessExp.exe
